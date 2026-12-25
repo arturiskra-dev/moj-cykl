@@ -35,15 +35,29 @@ button:focus-visible,input:focus-visible{outline:3px solid #7f77dd;outline-offse
 .day{height:38px;border:0;background:none;padding:0;position:relative}
 .day.spot{background:var(--blush);border-radius:12px}
 .day.period{background:var(--rose);color:#fff}
+.day.f1{background:#eb8fae;color:var(--ink)}
+.day.f3{background:#8f1f4a}
+.day.sym i{position:absolute;top:4px;right:calc(50% - 15px);width:8px;height:8px;border-radius:50%;background:#7a6bc4;border:1.5px solid #fff}
 .day.forecast{background:var(--lilac);color:#3c3489;box-shadow:inset 0 1.5px #b9b4ee,inset 0 -1.5px #b9b4ee}
 .day.first{border-top-left-radius:21px;border-bottom-left-radius:21px}
 .day.last{border-top-right-radius:21px;border-bottom-right-radius:21px}
 .day.today{font-weight:700}
 .day.today::after{content:"";position:absolute;bottom:5px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:currentColor}
 .day[aria-pressed=true]::before{content:"";position:absolute;top:1px;bottom:1px;left:50%;width:36px;margin-left:-18px;border:2.5px solid var(--ink);border-radius:50%}
+.day.period:not(.f1)[aria-pressed=true]::before{border-color:#fff}
 .legend{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 16px;font-size:13px;margin-top:10px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}
 .k-spot{background:var(--blush)}.k-period{background:var(--rose)}.k-forecast{background:var(--lilac);border:1.5px solid #b9b4ee}
+.k-symptom{background:#7a6bc4;border-radius:50%!important}
+.group{margin-top:16px}
+h3{font-size:15px;margin:0 0 8px;font-weight:600}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chips.three{grid-template-columns:repeat(3,1fr)}
+.chips button{min-height:44px;border-radius:22px;border:1.5px solid #d6d2f5;background:#fff;padding:4px 6px;font-size:15px}
+.chips.three button{border-color:#eeb3c6}
+.chips [aria-pressed=true]{background:#5f50ad;border-color:#5f50ad;color:#fff;font-weight:600}
+.chips.three [aria-pressed=true]{background:var(--rose);border-color:var(--rose)}
+#patterns-info:not(:empty){margin-top:8px}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .actions button{min-height:48px;border-radius:14px;border:1.5px solid #eeb3c6;background:#fff;padding:6px 8px}
 .actions .main{background:var(--rose);border-color:var(--rose);color:#fff;font-weight:600}

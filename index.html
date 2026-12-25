@@ -56,7 +56,7 @@
       </div>
       <div class="grid week" aria-hidden="true"><span>pn</span><span>wt</span><span>śr</span><span>cz</span><span>pt</span><span>so</span><span>nd</span></div>
       <div id="days" class="grid"></div>
-      <div class="legend"><span><i class="k-spot"></i>Barwienie</span><span><i class="k-period"></i>Okres</span><span><i class="k-forecast"></i>Prognoza</span></div>
+      <div class="legend"><span><i class="k-spot"></i>Barwienie</span><span><i class="k-period"></i>Okres</span><span><i class="k-forecast"></i>Prognoza</span><span><i class="k-symptom"></i>Objawy</span></div>
     </div>
 
     <div class="card">
@@ -68,6 +68,14 @@
         <button id="a-spot"></button>
         <button id="a-remove">Usuń cały okres</button>
       </div>
+      <div id="flow" class="group" role="group" aria-labelledby="flow-title">
+        <h3 id="flow-title">Obfitość krwawienia</h3>
+        <div class="chips three"><button data-flow="1">Słabe</button><button data-flow="2">Średnie</button><button data-flow="3">Mocne</button></div>
+      </div>
+      <div id="symptoms" class="group" role="group" aria-labelledby="symptoms-title">
+        <h3 id="symptoms-title">Objawy</h3>
+        <div class="chips"><button data-symptom="brzuch">Ból brzucha</button><button data-symptom="glowa">Ból głowy</button><button data-symptom="zmeczenie">Zmęczenie</button><button data-symptom="nastroj">Gorszy nastrój</button></div>
+      </div>
       <p id="day-error" class="error" role="alert"></p>
     </div>
   </section>
@@ -76,6 +84,7 @@
     <h1>Historia</h1>
     <div class="stats"><div class="card"><span>Średni cykl</span><strong id="avg-cycle"></strong></div><div class="card"><span>Średni okres</span><strong id="avg-length"></strong></div></div>
     <div class="card"><h2>Twoje okresy</h2><div id="history"></div></div>
+    <div class="card"><h2>Co się powtarza</h2><div id="patterns"></div><p id="patterns-info" class="muted small"></p></div>
     <div class="card"><h2>Prognoza</h2><div id="forecast"></div><p class="muted small">To szacunek na podstawie wpisów. Nie służy do antykoncepcji.</p></div>
   </section>
 

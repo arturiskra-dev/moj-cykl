@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const VERSION = '1.0.1'; // ta sama wartość musi być w sw.js
+  const VERSION = '1.0.2'; // ta sama wartość musi być w sw.js
   const KEY = 'moj-cykl';
   const C = window.Cykl;
   const $ = id => document.getElementById(id);
@@ -9,7 +9,10 @@
   const full = n => fmt(n, { day: 'numeric', month: 'long', year: 'numeric' });
   const days = n => n + (n === 1 ? ' dzień' : ' dni');
 
-  let now = C.today(), selected = now, readFailed = false, toastTimer, reloading = false;
+  const FLOW = { 1: 'słabe', 2: 'średnie', 3: 'mocne' };
+  const SYMPTOM = { brzuch: 'Ból brzucha', glowa: 'Ból głowy', zmeczenie: 'Zmęczenie', nastroj: 'Gorszy nastrój' };
+
+  let now = C.today(), selected = now, readFailed = false, toastTimer, reloading = false, applyUpdate = null;
   let view = ym(now);
   let state = load();
 
@@ -35,8 +38,15 @@
     catch (e) { toast('Nie udało się zapisać. Sprawdź wolne miejsce w telefonie.'); return false; }
     state = next;
     render();
-    if (message) toast(message, 'Cofnij', () => commit(before));
+    // Bez komunikatu chowamy stare „Cofnij”, bo cofnęłoby też nowsze zmiany.
+    if (message) toast(message, 'Cofnij', () => commit(before)); else hideToast();
     return true;
+  }
+
+  function hideToast() {
+    clearTimeout(toastTimer);
+    $('toast').hidden = true;
+    if (applyUpdate) toast('Jest nowa wersja aplikacji.', 'Odśwież', applyUpdate, true);
   }
 
   function toast(text, label, action, sticky) {
@@ -44,9 +54,9 @@
     $('toast-text').textContent = text;
     $('toast-action').hidden = !label;
     $('toast-action').textContent = label || '';
-    $('toast-action').onclick = () => { $('toast').hidden = true; if (action) action(); };
+    $('toast-action').onclick = () => { hideToast(); if (action) action(); };
     $('toast').hidden = false;
-    if (!sticky) toastTimer = setTimeout(() => { $('toast').hidden = true; }, 6000);
+    if (!sticky) toastTimer = setTimeout(hideToast, 6000);
   }
 
   function el(tag, text, cls) {
@@ -111,9 +121,13 @@
         if (d === k.a) b.classList.add('first');
         if (d === k.b) b.classList.add('last');
       }
+      const lvl = k && k.cls === 'period' ? state.flow[d] : 0, sym = state.symptoms[d];
+      if (lvl) b.classList.add('f' + lvl);
+      if (sym) { b.classList.add('sym'); b.append(el('i')); }
       if (d === now) b.classList.add('today');
       b.setAttribute('aria-pressed', d === selected);
-      b.setAttribute('aria-label', fmt(d, { day: 'numeric', month: 'long' }) + (d === now ? ', dziś' : '') + (k ? ', ' + k.name : ''));
+      b.setAttribute('aria-label', fmt(d, { day: 'numeric', month: 'long' }) + (d === now ? ', dziś' : '') + (k ? ', ' + k.name : '')
+        + (lvl ? ', krwawienie ' + FLOW[lvl] : '') + (sym ? ', objawy: ' + sym.map(x => SYMPTOM[x].toLowerCase()).join(', ') : ''));
       b.onclick = () => { selected = d; $('day-error').textContent = ''; render(); };
       box.append(b);
       if (focused && d === selected) b.focus({ preventScroll: true });
@@ -130,10 +144,30 @@
     $('actions').hidden = future;
     $('a-spot').textContent = spot ? 'Usuń barwienie' : 'Barwienie';
     $('a-spot').hidden = !!k && k.cls === 'period';
-    $('a-remove').hidden = !(k && k.cls === 'period');
+    const inPeriod = !!k && k.cls === 'period';
+    $('a-remove').hidden = !inPeriod;
+    $('flow').hidden = !inPeriod;
+    $('symptoms').hidden = future;
+    document.querySelectorAll('[data-flow]').forEach(b => b.setAttribute('aria-pressed', state.flow[selected] === +b.dataset.flow));
+    document.querySelectorAll('[data-symptom]').forEach(b => b.setAttribute('aria-pressed', (state.symptoms[selected] || []).includes(b.dataset.symptom)));
+  }
+
+  function renderPatterns() {
+    const p = C.patterns(state, now), box = $('patterns');
+    box.textContent = '';
+    p.items.forEach(x => {
+      const parts = [];
+      if (x.during) parts.push('w trakcie: ' + x.during + ' z ' + p.periods);
+      if (x.before) parts.push('do 7 dni przed: ' + x.before + ' z ' + p.periods);
+      box.append(row(SYMPTOM[x.name], parts.join(', ') || 'poza okresem', days(x.days)));
+    });
+    $('patterns-info').textContent = !p.items.length ? 'Zaznaczaj objawy w kalendarzu, a tutaj zobaczysz, które wracają.'
+      : p.periods < 2 ? 'Powtarzalność będzie widać po co najmniej 2 okresach z zapisanymi objawami.'
+      : 'Liczby pokazują, w ilu okresach pojawił się objaw, licząc od pierwszego zapisanego.';
   }
 
   function renderHistory(sum) {
+    renderPatterns();
     $('avg-cycle').textContent = sum.avgCycle ? days(sum.avgCycle) : '–';
     $('avg-length').textContent = sum.avgLength ? days(sum.avgLength) : '–';
     const h = $('history'), f = $('forecast');
@@ -148,7 +182,8 @@
       const y = ym(p.start).y;
       if (y !== year) { h.append(el('div', y, 'row muted')); year = y; }
       const range = short(p.start) + (p.end !== null ? ' – ' + short(p.end) : p.ongoing ? ' – trwa' : ' – brak końca');
-      const spot = p.spotting ? 'wcześniej barwienie: ' + days(p.spotting) : '';
+      const flow = [3, 2, 1].filter(v => p.flow[v - 1]).map(v => FLOW[v] + ' ' + p.flow[v - 1]).join(', ');
+      const spot = [p.spotting ? 'wcześniej barwienie: ' + days(p.spotting) : '', flow ? 'krwawienie (dni): ' + flow : ''].filter(Boolean).join(' · ');
       h.append(row(range, spot, p.length ? days(p.length) : '–',
         p.cycle === null ? 'cykl trwa' : (p.skipped ? 'przerwa ' : 'cykl ') + days(p.cycle)));
     });
@@ -234,6 +269,8 @@
   $('a-end').onclick = () => act(C.markEnd, 'Zapisano koniec okresu');
   $('a-spot').onclick = () => act(C.toggleSpotting, state.spotting.includes(selected) ? 'Usunięto barwienie' : 'Zapisano barwienie');
   $('a-remove').onclick = () => act(C.removePeriod, 'Usunięto okres');
+  document.querySelectorAll('[data-flow]').forEach(b => { b.onclick = () => act((s, d, n) => C.setFlow(s, d, +b.dataset.flow, n)); });
+  document.querySelectorAll('[data-symptom]').forEach(b => { b.onclick = () => act((s, d, n) => C.toggleSymptom(s, d, b.dataset.symptom, n)); });
   ['s-auto', 's-cycle', 's-length'].forEach(id => { $(id).onchange = saveSettings; });
   $('export').onclick = exportBackup;
   $('import').onclick = () => $('file').click();
@@ -257,8 +294,9 @@
     });
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
       const offer = () => {
-        if (reg.waiting && navigator.serviceWorker.controller)
-          toast('Jest nowa wersja aplikacji.', 'Odśwież', () => reg.waiting.postMessage('update'), true);
+        if (!reg.waiting || !navigator.serviceWorker.controller) return;
+        applyUpdate = () => { applyUpdate = null; $('toast').hidden = true; if (reg.waiting) reg.waiting.postMessage('update'); };
+        hideToast();
       };
       offer();
       reg.addEventListener('updatefound', () => {

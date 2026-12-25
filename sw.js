@@ -1,5 +1,5 @@
 // Przy każdej nowej wersji zmień numer tutaj i w app.js. Wpisy użytkownika nie są w tej pamięci podręcznej.
-const VERSION = '1.0.1';
+const VERSION = '1.0.2';
 const PREFIX = 'moj-cykl-';
 const CACHE = PREFIX + VERSION;
 const FILES = ['./', 'index.html', 'styles.css', 'logic.js', 'app.js', 'manifest.webmanifest',
